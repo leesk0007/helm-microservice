@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: market-app
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: market-app
+  template:
+    metadata:
+      labels:
+        app: market-app
+    spec:
+      containers:
+      - name: market-ctn
+        image: "{{ .Values.image.repository}}:{{.Values.image.tag}}"
+        ports:
+        - containerPort: {{.Values.containerPort}}
+        resources:
+          limits:
+            cpu: "200m"
+            memory: "64Mi"
+        # 컨테이너가 최초로 켜질때까지만 감시
+        startupProbe:
+          httpGet:
+            path: /health
+            port: {{.Values.containerPort}}
+          # 10초 간격으로
+          periodSeconds: 10 
+          # 총 15번 까지 헬스체크 시도
+          failureThreshold: 15 # 150초 동안 응답 없으면 죽음
+        # 2. 부팅완료 이후 데드락 여부만 감시
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: {{.Values.containerPort}}
+          initialDelaySeconds: 0
+          # 10초 간격으로 감시
+          periodSeconds: 10 # 10초 마다 감시
+        # 3. 트래픽 유입, 차단 여부를 감시
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: {{.Values.containerPort}}
+          initialDelaySeconds: 0
+          periodSeconds: 5 # 5초마다 감시
